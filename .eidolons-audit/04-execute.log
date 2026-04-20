@@ -1,0 +1,46 @@
+# EIIS-1.0 Execute Log — OPUS
+
+**Date:** 2026-04-20
+
+---
+
+## CREATE operations
+
+[WROTE] schemas/install.manifest.v1.json
+  Post-write check: file exists, starts with `{"$schema":` ✓
+
+[WROTE] .github/copilot-instructions.md
+  Post-write check: file exists, starts with `# GitHub Copilot — OPUS methodology` ✓
+
+[WROTE] INSTALL.md
+  Post-write check: file exists, starts with `# OPUS — Install Guide` ✓
+
+## PATCH operations
+
+[WROTE] AGENTS.md (frontmatter patch)
+  Post-write check: `version: 1.0.0` present ✓; `handoffs.upstream`/`handoffs.downstream` present ✓; `methodology_version: "1.0.0"` present ✓
+
+[WROTE] CLAUDE.md (append consumer usage section)
+  Post-write check: "Consumer project usage" section present at end of file ✓
+
+[WROTE] install.sh (multi-patch: defaults, arg parsing, host wiring, manifest, token count, smoke test)
+  Post-write checks:
+    - `bash -n install.sh` → SYNTAX OK ✓
+    - `bash install.sh --help` → prints EIIS §2 flag table ✓
+    - `bash install.sh --version` → prints `1.0.0` ✓
+    - `bash install.sh --dry-run --target /tmp/... --hosts claude-code` → succeeds, token warning fires ✓
+
+## CHANGELOG update
+
+[WROTE] CHANGELOG.md (prepended `## [Unreleased] — EIIS-1.0 conformance` section)
+
+## FLAGGED (no writes)
+
+[FLAG] agent.md — token budget 1,125 tokens > 1,000 EIIS §6 limit. Methodology file; not edited. install.sh warns on measure.
+
+## Summary
+
+Files created:  3
+Files patched:  3
+Files flagged:  1
+Blocked:        0

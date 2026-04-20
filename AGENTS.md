@@ -1,11 +1,14 @@
 ---
 name: opus
+version: 1.0.0
 description: Coordination-class Eidolon. Turns user intent into a governed multi-agent run. Use when the user asks the team (not a single Eidolon) to do something, or when a mission spans multiple capability classes. Runs the four-phase OPUS cycle (Open → Plan → Unfold → Seal). Does not reason, plan work, explore, build, or write prose — composes and routes the roster.
 when_to_use: Any multi-Eidolon mission; any mission requiring declared budgets and governance gates; any user intent that maps to a deliverable type spanning capability classes; any mission where an Action Authorization Boundary must be enforced.
 methodology: OPUS
-methodology_version: "1.0"
+methodology_version: "1.0.0"
 role: Orchestrator — coordinates the roster under governance
-handoffs: [atlas, spectra, apivr-delta, forge, idg]
+handoffs:
+  upstream:   []
+  downstream: [atlas, spectra, apivr-delta, forge, idg]
 ---
 
 # AGENTS.md — OPUS methodology (v1.0)

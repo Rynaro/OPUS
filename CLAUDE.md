@@ -105,3 +105,18 @@ Templates and schemas are read as-needed. The reference implementation
 harness layer.
 
 See `hosts/claude-code.md` for the full wiring.
+
+## Consumer project usage
+
+After installing OPUS into a consumer project:
+
+```bash
+bash install.sh --target /path/to/project --hosts claude-code
+```
+
+Claude Code will find the installed agent at `agents/opus/agent.md`.
+The `CLAUDE.md` at the consumer project root will contain a pointer
+to `agents/opus/agent.md`.
+
+See `INSTALL.md` for per-host instructions and `hosts/claude-code.md`
+for the full wiring reference.
