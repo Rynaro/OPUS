@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eidolons.dev/schemas/opus/mission.v1.json",
+  "title": "OPUS Mission envelope (v1)",
+  "description": "The normalized user intent produced by OPUS's Open phase.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "mission_id",
+    "created",
+    "goal",
+    "deliverable_type",
+    "risk_class",
+    "intent_class",
+    "budget_ceiling",
+    "installed_members"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "mission.v1"
+    },
+    "mission_id": {
+      "type": "string",
+      "pattern": "^MISSION-[a-f0-9]{12}$"
+    },
+    "created": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "user_ref": {
+      "type": ["string", "null"],
+      "description": "Optional pointer to the original user message or thread."
+    },
+    "goal": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 400
+    },
+    "constraints": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "deliverable_type": {
+      "enum": [
+        "answer",
+        "scout-report",
+        "spec",
+        "code-change",
+        "verdict",
+        "document",
+        "run-archive"
+      ]
+    },
+    "risk_class": {
+      "enum": ["low", "medium", "high", "irreversible"]
+    },
+    "intent_class": {
+      "enum": ["TRIVIAL", "SOLO", "PIPELINE", "CONSULT", "REJECTED"]
+    },
+    "budget_ceiling": {
+      "type": "object",
+      "required": ["tokens", "wall_clock_s"],
+      "additionalProperties": false,
+      "properties": {
+        "tokens": {"type": "integer", "minimum": 0},
+        "wall_clock_s": {"type": "integer", "minimum": 0},
+        "usd": {"type": "number", "minimum": 0}
+      }
+    },
+    "installed_members": {
+      "type": "object",
+      "required": ["atlas", "spectra", "apivr_delta", "forge", "idg"],
+      "additionalProperties": false,
+      "properties": {
+        "atlas":       {"$ref": "#/$defs/member_install"},
+        "spectra":     {"$ref": "#/$defs/member_install"},
+        "apivr_delta": {"$ref": "#/$defs/member_install"},
+        "forge":       {"$ref": "#/$defs/member_install"},
+        "idg":         {"$ref": "#/$defs/member_install"}
+      }
+    },
+    "clarifications_needed": {
+      "type": "array",
+      "items": {"type": "string"},
+      "maxItems": 3
+    },
+    "provenance_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "prior_runs": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^MISSION-[a-f0-9]{12}$"}
+        },
+        "prior_artifacts": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "user_context_refs": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      }
+    },
+    "notes": {"type": "string"}
+  },
+  "$defs": {
+    "member_install": {
+      "type": "object",
+      "required": ["installed"],
+      "additionalProperties": false,
+      "properties": {
+        "installed": {"type": "boolean"},
+        "version": {"type": "string"},
+        "path": {"type": "string"}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "TRIVIAL and REJECTED missions must not require advancing to Plan.",
+      "if": {
+        "properties": {"intent_class": {"enum": ["TRIVIAL", "REJECTED"]}}
+      },
+      "then": {
+        "properties": {
+          "budget_ceiling": {
+            "properties": {
+              "tokens": {"const": 0}
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "irreversible risk requires non-empty constraints.",
+      "if": {
+        "properties": {"risk_class": {"const": "irreversible"}}
+      },
+      "then": {
+        "required": ["constraints"],
+        "properties": {
+          "constraints": {"minItems": 1}
+        }
+      }
+    },
+    {
+      "description": "Pending clarifications block composition; mission cannot be TRIVIAL with clarifications.",
+      "if": {
+        "properties": {
+          "clarifications_needed": {"type": "array", "minItems": 1}
+        },
+        "required": ["clarifications_needed"]
+      },
+      "then": {
+        "properties": {
+          "intent_class": {"not": {"const": "TRIVIAL"}}
+        }
+      }
+    }
+  ]
+}

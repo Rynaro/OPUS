@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eidolons.dev/schemas/opus/composition.v1.json",
+  "title": "OPUS Composition Plan (v1)",
+  "description": "Canonical Action Representation of the downstream run.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "mission_id",
+    "created",
+    "topology",
+    "provenance",
+    "members",
+    "governance"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "composition.v1"},
+    "mission_id": {
+      "type": "string",
+      "pattern": "^MISSION-[a-f0-9]{12}$"
+    },
+    "plan_car": {
+      "type": "string",
+      "description": "Hash of the canonical-serialized composition. Computed at finalize time.",
+      "pattern": "^[a-f0-9]{32,64}$"
+    },
+    "created": {"type": "string", "format": "date-time"},
+    "topology": {
+      "enum": [
+        "solo",
+        "hierarchical-sequential",
+        "hybrid-reflexive",
+        "consult",
+        "fan-out"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["mission_ref"],
+      "additionalProperties": false,
+      "properties": {
+        "mission_ref": {"type": "string"},
+        "pattern_ref": {"type": ["string", "null"]},
+        "prior_runs": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      }
+    },
+    "members": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {"$ref": "#/$defs/member"}
+    },
+    "consultants": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/consultant"}
+    },
+    "governance": {"$ref": "#/$defs/governance"},
+    "replan_triggers": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "parallel_safety": {
+      "oneOf": [
+        {"type": "null"},
+        {"$ref": "#/$defs/parallel_safety"}
+      ]
+    },
+    "notes": {"type": "string"}
+  },
+  "$defs": {
+    "eidolon_name": {
+      "enum": ["ATLAS", "SPECTRA", "APIVR-Δ", "APIVR-Delta", "FORGE", "IDG", "OPUS"]
+    },
+    "member": {
+      "type": "object",
+      "required": [
+        "eidolon",
+        "order",
+        "required",
+        "budget",
+        "handoff_in",
+        "handoff_out",
+        "capabilities"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "eidolon": {"$ref": "#/$defs/eidolon_name"},
+        "order": {"type": "integer", "minimum": 1},
+        "required": {"type": "boolean"},
+        "parallel_group": {"type": ["string", "integer", "null"]},
+        "budget": {"$ref": "#/$defs/budget"},
+        "handoff_in": {"$ref": "#/$defs/handoff"},
+        "handoff_out": {"$ref": "#/$defs/handoff"},
+        "capabilities": {
+          "type": "object",
+          "required": ["expected_actions"],
+          "additionalProperties": false,
+          "properties": {
+            "expected_actions": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/action_class_decl"}
+            },
+            "may_emit_markers": {
+              "type": "array",
+              "items": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "consultant": {
+      "type": "object",
+      "required": ["eidolon", "callable_by", "max_invocations", "budget_per_invocation"],
+      "additionalProperties": false,
+      "properties": {
+        "eidolon": {"$ref": "#/$defs/eidolon_name"},
+        "callable_by": {
+          "type": "array",
+          "items": {"enum": ["opus"]},
+          "minItems": 1,
+          "maxItems": 1,
+          "description": "v1.0 restricts consultant invocation to OPUS only."
+        },
+        "max_invocations": {"type": "integer", "minimum": 1, "maximum": 3},
+        "budget_per_invocation": {"$ref": "#/$defs/budget"},
+        "triggers": {
+          "type": "array",
+          "items": {"type": ["string", "object"]}
+        },
+        "handoff_in":  {"$ref": "#/$defs/handoff"},
+        "handoff_out": {"$ref": "#/$defs/handoff"}
+      }
+    },
+    "handoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "oneOf": [
+            {"type": "string"},
+            {"type": "array", "items": {"type": "string"}, "minItems": 1}
+          ]
+        },
+        "source": {
+          "oneOf": [
+            {"type": "string"},
+            {"type": "array", "items": {"type": "string"}}
+          ]
+        },
+        "target": {
+          "oneOf": [
+            {"type": "string"},
+            {"type": "array", "items": {"type": "string"}}
+          ]
+        },
+        "artifact_refs": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "required_status": {
+          "type": "array",
+          "items": {"enum": ["complete", "partial", "blocked"]}
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": ["tokens", "wall_clock_s"],
+      "additionalProperties": false,
+      "properties": {
+        "tokens": {"type": "integer", "minimum": 0},
+        "wall_clock_s": {"type": "integer", "minimum": 0},
+        "usd": {"type": "number", "minimum": 0}
+      }
+    },
+    "governance": {
+      "type": "object",
+      "required": ["aab_policy", "action_classes", "budget_ceiling", "reserve", "max_replans"],
+      "additionalProperties": false,
+      "properties": {
+        "aab_policy": {"enum": ["permissive", "balanced", "restrictive", "strict"]},
+        "action_classes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/action_class_rule"}
+        },
+        "budget_ceiling": {"$ref": "#/$defs/budget"},
+        "reserve": {"$ref": "#/$defs/budget"},
+        "max_replans": {"type": "integer", "minimum": 0, "maximum": 1}
+      }
+    },
+    "action_class_rule": {
+      "type": "object",
+      "required": ["class", "decision"],
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "enum": [
+            "read-only",
+            "scoped-file-edit",
+            "unscoped-file-edit",
+            "shell-side-effect",
+            "git-commit",
+            "git-push",
+            "deploy",
+            "external-network"
+          ]
+        },
+        "decision": {"enum": ["PERMIT", "DEFER", "DENY"]},
+        "scope": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "scope_refs": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "approver": {
+          "type": "string"
+        }
+      }
+    },
+    "action_class_decl": {
+      "type": "object",
+      "required": ["class"],
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "enum": [
+            "read-only",
+            "scoped-file-edit",
+            "unscoped-file-edit",
+            "shell-side-effect",
+            "git-commit",
+            "git-push",
+            "deploy",
+            "external-network"
+          ]
+        }
+      }
+    },
+    "parallel_safety": {
+      "type": "object",
+      "required": ["disjoint_scopes", "write_guard"],
+      "additionalProperties": false,
+      "properties": {
+        "disjoint_scopes": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["member_order", "scope"],
+            "additionalProperties": false,
+            "properties": {
+              "member_order": {"type": "integer", "minimum": 1},
+              "scope": {"type": "string"}
+            }
+          }
+        },
+        "write_guard": {
+          "const": false,
+          "description": "fan-out parallel members must be read-only."
+        },
+        "merge_member": {
+          "type": "object",
+          "required": ["eidolon", "role"],
+          "additionalProperties": false,
+          "properties": {
+            "eidolon": {"$ref": "#/$defs/eidolon_name"},
+            "role": {"enum": ["synthesis", "metadata-only"]}
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "Fan-out topology requires parallel_safety.",
+      "if": {"properties": {"topology": {"const": "fan-out"}}},
+      "then": {
+        "required": ["parallel_safety"],
+        "properties": {
+          "parallel_safety": {"type": "object"}
+        }
+      }
+    },
+    {
+      "description": "Consult topology allows only FORGE and OPUS.",
+      "if": {"properties": {"topology": {"const": "consult"}}},
+      "then": {
+        "properties": {
+          "members": {
+            "items": {
+              "properties": {
+                "eidolon": {"enum": ["FORGE", "OPUS"]}
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

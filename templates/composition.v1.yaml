@@ -1,0 +1,195 @@
+# composition.v1.yaml — OPUS Composition Plan
+#
+# The Canonical Action Representation of the entire downstream run.
+# Hashable, schema-validated, deterministic. Two runs with the same
+# composition plan should produce structurally equivalent ExecutionTraces.
+#
+# Schema: schemas/composition.v1.json
+
+schema_version: composition.v1
+
+# Identity
+mission_id: MISSION-<content-hash-[:12]>
+plan_car: <computed-after-serialization>   # filled at finalize time
+created: <iso8601>
+topology: hierarchical-sequential          # solo | hierarchical-sequential | hybrid-reflexive | consult | fan-out
+
+# Provenance
+provenance:
+  mission_ref: artifacts/OPUS/MISSION-<id>/mission.md
+  pattern_ref: <memory-pattern-id or null>
+  prior_runs: []
+
+# Members — every member OPUS will dispatch in this run
+members:
+
+  - eidolon: ATLAS
+    order: 1
+    required: true
+    parallel_group: null
+    budget:
+      tokens: 30_000
+      wall_clock_s: 600
+    handoff_in:
+      schema: mission-brief.v1
+      source: opus
+      artifact_refs:
+        - artifacts/OPUS/MISSION-<id>/handoff-briefs/opus-to-atlas.<ts>.md
+    handoff_out:
+      schema: scout-report.v1
+      target: spectra
+      required_status: [complete, partial]   # OPUS accepts partial with explicit gaps
+    capabilities:
+      expected_actions:
+        - class: read-only
+      may_emit_markers:
+        - FINDING-NNN
+        - GAP
+        - STATUS
+
+  - eidolon: SPECTRA
+    order: 2
+    required: true
+    parallel_group: null
+    budget:
+      tokens: 40_000
+      wall_clock_s: 1_200
+    handoff_in:
+      schema: scout-report.v1
+      source: atlas
+      artifact_refs:
+        - artifacts/OPUS/MISSION-<id>/member-outputs/atlas/scout-report-<id>.md
+    handoff_out:
+      schema: spec-bundle.v1
+      target: apivr-delta
+      required_status: [complete]
+    capabilities:
+      expected_actions:
+        - class: read-only
+        - class: scoped-file-edit   # writing spec files under the artifacts dir
+
+  - eidolon: APIVR-Δ
+    order: 3
+    required: true
+    parallel_group: null
+    budget:
+      tokens: 80_000
+      wall_clock_s: 3_600
+    handoff_in:
+      schema: spec-bundle.v1
+      source: spectra
+      artifact_refs:
+        - artifacts/OPUS/MISSION-<id>/member-outputs/spectra/
+    handoff_out:
+      schema: completion-report.v1
+      target: idg
+      required_status: [complete]
+    capabilities:
+      expected_actions:
+        - class: read-only
+        - class: scoped-file-edit
+        - class: shell-side-effect   # running tests; gated
+      may_emit_markers:
+        - DECISION
+        - DELTA
+
+  - eidolon: IDG
+    order: 4
+    required: false     # documentation is optional by default
+    parallel_group: null
+    budget:
+      tokens: 15_000
+      wall_clock_s: 300
+    handoff_in:
+      schema: [spec-bundle.v1, completion-report.v1]
+      source: [spectra, apivr-delta]
+      artifact_refs:
+        - artifacts/OPUS/MISSION-<id>/member-outputs/spectra/
+        - artifacts/OPUS/MISSION-<id>/member-outputs/apivr-delta/
+    handoff_out:
+      schema: document-bundle.v1
+      target: opus
+      required_status: [complete]
+    capabilities:
+      expected_actions:
+        - class: read-only
+        - class: scoped-file-edit
+
+# Consultants — invokable on trigger, never in the main sequence
+consultants:
+
+  - eidolon: FORGE
+    callable_by: [opus]              # v1.0: only OPUS invokes FORGE
+    max_invocations: 3
+    budget_per_invocation:
+      tokens: 8_000
+      wall_clock_s: 180
+    triggers:
+      - artifact_conflict_detected: true
+      - member.confidence < 0.5
+      - member.status == "blocked"
+    handoff_in:
+      schema: forge-brief.v1
+      source: opus
+    handoff_out:
+      schema: verdict.v1
+      target: opus
+
+# Governance — the AAB policy for this run
+governance:
+  aab_policy: balanced   # permissive | balanced | restrictive | strict
+  action_classes:
+    - class: read-only
+      decision: PERMIT
+    - class: scoped-file-edit
+      decision: PERMIT
+      scope_refs:
+        - spec.files
+        - test.files
+    - class: unscoped-file-edit
+      decision: DEFER
+      approver: human
+    - class: shell-side-effect
+      decision: DEFER
+      approver: human
+    - class: git-commit
+      decision: DEFER
+      approver: human
+    - class: git-push
+      decision: DENY
+    - class: deploy
+      decision: DENY
+    - class: external-network
+      decision: DENY
+  budget_ceiling:
+    tokens: 200_000
+    wall_clock_s: 7_200
+    usd: 12.00
+  reserve:
+    tokens: 30_000        # ≥15% of ceiling
+    wall_clock_s: 1_080
+  max_replans: 1
+
+# Replan triggers — conditions that invalidate the plan
+replan_triggers:
+  - atlas.scout_report.status == "partial" && atlas.gaps.critical_count > 0
+  - spectra.confidence < 0.5
+  - apivr.attempts_exhausted
+  - budget.hit_pct >= 0.8 && members.remaining.critical_count > 0
+  - aab_deny_on_critical_path: true
+
+# Parallel safety (only for fan-out topology; null otherwise)
+parallel_safety: null
+# Example for fan-out:
+# parallel_safety:
+#   disjoint_scopes:
+#     - {member_order: 1, scope: "src/payment/**"}
+#     - {member_order: 2, scope: "src/billing/**"}
+#   write_guard: false
+#   merge_member:
+#     eidolon: IDG            # or OPUS for metadata-only merge
+#     role: synthesis
+
+# Notes — freeform, for human reviewers; does not affect hashing
+notes: |
+  <any composition rationale the Plan phase wants to record>

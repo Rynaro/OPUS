@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eidolons.dev/schemas/opus/run-report.v1.json",
+  "title": "OPUS Run Report (v1)",
+  "description": "The audit artifact for a completed OPUS run.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "mission_id",
+    "plan_car",
+    "sealed",
+    "composition_executed",
+    "artifacts_produced",
+    "telemetry",
+    "aab_decisions",
+    "provenance_chain_intact",
+    "mission_status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "run-report.v1"},
+    "mission_id": {"type": "string", "pattern": "^MISSION-[a-f0-9]{12}$"},
+    "plan_car": {"type": "string", "pattern": "^[a-f0-9]{32,64}$"},
+    "created": {"type": "string", "format": "date-time"},
+    "sealed": {"type": "string", "format": "date-time"},
+    "mission_recap": {"type": "object"},
+    "composition_executed": {
+      "type": "object",
+      "required": ["topology", "replans", "members"],
+      "additionalProperties": false,
+      "properties": {
+        "topology": {"type": "string"},
+        "replans": {"type": "integer", "minimum": 0, "maximum": 1},
+        "replan_history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["reason", "pre_plan_car", "post_plan_car"],
+            "additionalProperties": false,
+            "properties": {
+              "reason": {"type": "string"},
+              "pre_plan_car": {"type": "string"},
+              "post_plan_car": {"type": "string"},
+              "delta_summary": {"type": "string"}
+            }
+          }
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["order", "eidolon", "required", "budget_declared", "budget_actual", "status"],
+            "additionalProperties": false,
+            "properties": {
+              "order": {"type": "integer"},
+              "eidolon": {"type": "string"},
+              "required": {"type": "boolean"},
+              "budget_declared": {
+                "type": "object",
+                "properties": {
+                  "tokens": {"type": "integer"},
+                  "wall_clock_s": {"type": "integer"}
+                }
+              },
+              "budget_actual": {
+                "type": "object",
+                "properties": {
+                  "tokens": {"type": "integer"},
+                  "wall_clock_s": {"type": "integer"}
+                }
+              },
+              "status": {"enum": ["complete", "partial", "blocked", "failed", "skipped"]}
+            }
+          }
+        }
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ts", "marker"],
+        "additionalProperties": true,
+        "properties": {
+          "ts": {"type": "string", "format": "date-time"},
+          "marker": {
+            "enum": [
+              "MISSION",
+              "COMPOSITION",
+              "HANDOFF",
+              "AUTHORIZATION",
+              "CHECKPOINT",
+              "ARBITRATION",
+              "BUDGET-EVENT",
+              "REPLAN",
+              "ESCALATION"
+            ]
+          }
+        }
+      }
+    },
+    "artifacts_produced": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["member", "artifact_id", "schema", "path", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "member": {"type": "string"},
+          "artifact_id": {"type": "string"},
+          "schema": {"type": "string"},
+          "path": {"type": "string"},
+          "status": {"enum": ["complete", "partial", "blocked", "failed", "sealed"]}
+        }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "required": ["totals", "budget_hit_pct", "replans", "arbitrations", "escalations"],
+      "additionalProperties": false,
+      "properties": {
+        "per_phase": {
+          "type": "object",
+          "properties": {
+            "O": {"$ref": "#/$defs/phase_stats"},
+            "P": {"$ref": "#/$defs/phase_stats"},
+            "U": {"$ref": "#/$defs/phase_stats"},
+            "S": {"$ref": "#/$defs/phase_stats"}
+          }
+        },
+        "totals": {"$ref": "#/$defs/phase_stats"},
+        "budget_hit_pct": {"type": "number", "minimum": 0, "maximum": 2},
+        "fold_ratio": {"type": "number"},
+        "replans": {"type": "integer", "minimum": 0},
+        "arbitrations": {"type": "integer", "minimum": 0},
+        "escalations": {"type": "integer", "minimum": 0}
+      }
+    },
+    "aab_decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "member", "action_class", "decision", "ledger_ref"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "member": {"type": "string"},
+          "action_class": {"type": "string"},
+          "decision": {"enum": ["PERMIT", "DEFER", "DENY"]},
+          "approver": {"type": ["string", "null"]},
+          "ledger_ref": {"type": "string"}
+        }
+      }
+    },
+    "arbitrations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "trigger", "from_members", "verdict_confidence", "outcome"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "trigger": {"type": "string"},
+          "from_members": {"type": "array", "items": {"type": "string"}},
+          "depth": {"enum": ["simple", "standard", "deep"]},
+          "verdict_confidence": {"type": "integer", "minimum": 0, "maximum": 100},
+          "outcome": {"type": "string"}
+        }
+      }
+    },
+    "escalations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "reason", "context_refs", "recommended_action"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "reason": {"type": "string"},
+          "context_refs": {"type": "array", "items": {"type": "string"}},
+          "recommended_action": {"type": "string"}
+        }
+      }
+    },
+    "pending_approvals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["aab_decision_id", "approver_channel"],
+        "properties": {
+          "aab_decision_id": {"type": "string"},
+          "approver_channel": {"type": "string"},
+          "expected_timeline": {"type": "string"}
+        }
+      }
+    },
+    "provenance_chain_intact": {"type": "boolean"},
+    "provenance_summary": {"type": "string"},
+    "mission_status": {
+      "type": "object",
+      "required": ["status", "summary"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"enum": ["completed", "partial", "blocked", "failed"]},
+        "summary": {"type": "string", "maxLength": 280}
+      }
+    },
+    "archive_root": {"type": "string"}
+  },
+  "$defs": {
+    "phase_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tokens_in": {"type": "integer", "minimum": 0},
+        "tokens_out": {"type": "integer", "minimum": 0},
+        "wall_clock_s": {"type": "integer", "minimum": 0},
+        "handoffs": {"type": "integer", "minimum": 0},
+        "aab_decisions": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}
