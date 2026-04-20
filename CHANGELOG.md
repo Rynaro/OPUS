@@ -10,6 +10,47 @@ forbidden content classes in OPUS memory.
 
 ---
 
+## [Unreleased] — EIIS-1.0 conformance
+
+### Added
+
+- **`.github/copilot-instructions.md`** — Copilot primary entry; points at
+  `AGENTS.md`, lists P0 rules and phase pipeline table.
+- **`INSTALL.md`** — Human cross-host install guide covering Claude Code,
+  Copilot, Cursor, OpenCode, and manual install.
+- **`schemas/install.manifest.v1.json`** — JSON Schema draft 2020-12 for
+  the `install.manifest.json` artifact emitted by `install.sh`.
+
+### Changed
+
+- **`AGENTS.md` frontmatter** — added `version: 1.0.0` field; corrected
+  `methodology_version` to full semver `"1.0.0"`; restructured `handoffs`
+  from a flat list to `upstream: [] / downstream: [atlas, spectra,
+  apivr-delta, forge, idg]` per EIIS §5.
+- **`install.sh`** — brought to EIIS §2 interface contract:
+  - Added `--hosts LIST` (comma-separated; default `auto`; supports `all`).
+  - Added `--non-interactive`, `--manifest-only`, `--version` flags.
+  - `--host HOST` retained as a deprecated alias (warns on use).
+  - `--target` now has a default of `./agents/opus`; no longer required.
+  - Added `detect_hosts()` auto-detection from consumer project structure.
+  - Added `install.manifest.json` emission validated against
+    `schemas/install.manifest.v1.json`.
+  - Added `agent.md` token-count print on success (warns if > 1,000).
+  - Added smoke-test banner at end.
+  - Host-specific wiring now iterates a comma-separated list (multi-host
+    install in one invocation).
+- **`CLAUDE.md`** — appended "Consumer project usage" section describing
+  consumer-side dispatch after `bash install.sh`.
+
+### Flagged (not addressed)
+
+- **`agent.md` token budget** — estimated 1,125 tokens exceeds EIIS §6
+  ≤1,000 limit. Methodology file; requires spec-owner decision to trim.
+  `install.sh` prints a warning rather than hard-failing in
+  `--non-interactive` mode pending resolution.
+
+---
+
 ## [1.0.0] — 2026-04-17
 
 Initial public release of the OPUS specification.

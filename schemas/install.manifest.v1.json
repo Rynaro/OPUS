@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EIIS Install Manifest v1",
+  "description": "Artifact written by install.sh into the target directory after a successful Eidolon install.",
+  "type": "object",
+  "required": ["eidolon", "version", "methodology", "installed_at", "target", "hosts_wired", "files_written"],
+  "properties": {
+    "eidolon": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Lowercase slug identifying the Eidolon (e.g. 'opus')."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Eidolon spec version (semver)."
+    },
+    "methodology": {
+      "type": "string",
+      "description": "Uppercase methodology name (e.g. 'OPUS')."
+    },
+    "installed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp of the install run."
+    },
+    "target": {
+      "type": "string",
+      "description": "Absolute or relative path to the install target directory."
+    },
+    "hosts_wired": {
+      "type": "array",
+      "items": {
+        "enum": ["claude-code", "copilot", "cursor", "opencode", "raw"]
+      },
+      "description": "List of host environments configured during this install."
+    },
+    "files_written": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256", "role"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path relative to the install target directory."
+          },
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 hex digest of the written file."
+          },
+          "role": {
+            "enum": ["entry-point", "spec", "skill", "template", "dispatch", "manifest", "other"],
+            "description": "Functional role of this file in the Eidolon."
+          },
+          "mode": {
+            "enum": ["created", "appended", "overwritten"],
+            "description": "How the file was written."
+          }
+        }
+      },
+      "description": "Every file written or modified during the install."
+    },
+    "handoffs_declared": {
+      "type": "object",
+      "description": "Upstream and downstream Eidolons declared in AGENTS.md frontmatter.",
+      "properties": {
+        "upstream": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "downstream": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "token_budget": {
+      "type": "object",
+      "description": "Token budget measurements at install time.",
+      "properties": {
+        "entry": {
+          "type": "integer",
+          "description": "Estimated BPE token count of agent.md."
+        },
+        "working_set_target": {
+          "type": "integer",
+          "description": "Expected always-loaded token budget in a consumer project."
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "description": "Security surface declaration for this Eidolon.",
+      "properties": {
+        "reads_repo": {
+          "type": "boolean"
+        },
+        "reads_network": {
+          "type": "boolean"
+        },
+        "writes_repo": {
+          "type": "boolean"
+        },
+        "persists": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of paths or patterns this Eidolon writes persistently."
+        }
+      }
+    }
+  }
+}
