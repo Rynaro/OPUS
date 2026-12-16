@@ -134,9 +134,16 @@ fi
 
 # Validate members
 IFS=',' read -ra MEMBER_LIST <<< "$MEMBERS"
-for m in "${MEMBER_LIST[@]}"; do
-    if ! echo " $ALL_EIDOLONS " | grep -q " $m "; then
-        err "unknown member: $m (valid: $ALL_EIDOLONS)"
+# Keep the legacy dispatcher and its installed-members keys unchanged.
+for i in "${!MEMBER_LIST[@]}"; do
+    case "${MEMBER_LIST[$i]}" in
+        locke) MEMBER_LIST[$i]=atlas ;;
+        ignis) MEMBER_LIST[$i]=forge ;;
+        orran) MEMBER_LIST[$i]=idg ;;
+    esac
+    m="${MEMBER_LIST[$i]}"
+    if ! echo " $ALL_EIDOLONS " | grep -Fq " $m "; then
+        err "unknown member: $m (valid: $ALL_EIDOLONS locke ignis orran)"
     fi
 done
 
